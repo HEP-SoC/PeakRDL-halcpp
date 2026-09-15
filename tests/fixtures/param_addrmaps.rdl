@@ -1,0 +1,46 @@
+// Embedded-shaped parameterization test: one parameterized addrmap type instantiated
+// with several #() overrides (two identical), a nested addrmap containing a parameterized
+// child, and parameters of every supported constexpr type (int, bool, string).
+
+addrmap stm_regs #(
+    longint unsigned MEM_ENTRIES = 32768,
+    longint unsigned MEM_WIDTH   = 16,
+    longint unsigned MEM_WORDS   = ((MEM_WIDTH + 31) / 32) <= 1 ? 1 : ((MEM_WIDTH + 31) / 32) <= 2 ? 2 : 4,
+    boolean          HAS_DROP    = true,
+    string           TAG         = "stm"
+) {
+    name = "Stream-to-mem registers";
+    default regwidth = 32;
+    reg { field { sw = r;  hw = w; } wr_ptr[31:0]; }        wr_ptr        @0x0;
+    reg { field { sw = rw; hw = r; } rd_ptr[31:0] = 0; }    rd_ptr        @0x4;
+    reg { ispresent = HAS_DROP; field { sw = r; hw = w; } dropped_bytes[31:0]; } dropped_bytes @0x8;
+    external mem {
+        mementries = MEM_ENTRIES;
+        memwidth   = 32 * MEM_WORDS;
+        sw = r;
+    } data_mem @(MEM_ENTRIES * MEM_WORDS * 4);
+};
+
+addrmap ctrl_regs #(longint unsigned N = 4) {
+    // Field width and array dimension both depend on the parameter
+    reg { field { sw = rw; hw = r; } en[N-1:0]; } ctrl  @0x0;
+    reg { field { sw = r;  hw = w; } v[31:0];   } st[N] @0x10 += 4;
+};
+
+addrmap composite #(longint unsigned E = 4096) {
+    stm_regs  #(.MEM_ENTRIES(E), .MEM_WIDTH(25)) cap  @0x00_0000;
+    ctrl_regs #(.N(8))                           ctrl @0x10_0000;
+};
+
+addrmap param_top {
+    stm_regs #(.MEM_ENTRIES(32768), .MEM_WIDTH(16)) cap_a  @0x00_0000; // equals the defaults
+    stm_regs #(.MEM_ENTRIES(4096),  .MEM_WIDTH(25)) cap_b  @0x08_0000;
+    stm_regs #(.MEM_ENTRIES(32768), .MEM_WIDTH(25)) cap_c  @0x10_0000;
+    stm_regs #(.MEM_ENTRIES(16384), .MEM_WIDTH(64)) cap_d  @0x18_0000;
+    stm_regs #(.MEM_ENTRIES(4096),  .MEM_WIDTH(25)) cap_b2 @0x20_0000; // identical to cap_b
+    stm_regs #(.HAS_DROP(false), .TAG("nodrop"))    cap_e  @0x28_0000;
+    ctrl_regs                                        ctrl4  @0x30_0000;
+    ctrl_regs #(.N(8))                               ctrl8  @0x30_1000;
+    composite                                        comp       @0x40_0000;
+    composite #(.E(1024))                            comp_small @0x80_0000;
+};

@@ -1,0 +1,22 @@
+// Same-named local register definitions in two regfiles of one addrmap (upstream issue #21).
+// rf_a::ctrl and rf_b::ctrl differ, so both must escalate to scoped names; rf_c::same and
+// rf_d::same are identical and share one class.
+
+addrmap collision_top {
+    regfile rf_a {
+        reg ctrl { field { sw = rw; hw = r; } en[0:0]; } ctrl @0x0;
+    };
+    regfile rf_b {
+        reg ctrl {
+            field { sw = rw; hw = r; } en[3:0];
+            field { sw = r;  hw = w; } st[7:4];
+        } ctrl @0x0;
+    };
+    regfile rf_c { reg { field { sw = rw; hw = r; } en[0:0]; } same @0x0; };
+    regfile rf_d { reg { field { sw = rw; hw = r; } en[0:0]; } same @0x0; };
+
+    rf_a a @0x000;
+    rf_b b @0x100;
+    rf_c c @0x200;
+    rf_d d @0x300;
+};

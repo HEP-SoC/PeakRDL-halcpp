@@ -52,6 +52,25 @@ class Exporter(ExporterSubcommandPlugin):
                 passing --skip-buses flag."
         )
 
+        arg_group.add_argument(
+            "--per-instance",
+            dest="per_instance",
+            default=False,
+            action="store_true",
+            help="Generate one C++ class (and header, for addrmaps) per instance, named \
+                after the instance path, instead of one per parameterization named \
+                after the SystemRDL type name."
+        )
+
+        arg_group.add_argument(
+            "--no-param-constexpr",
+            dest="param_constexpr",
+            default=True,
+            action="store_false",
+            help="Do not expose SystemRDL component parameters as static constexpr \
+                members of the generated classes."
+        )
+
     def do_export(self, top_node: 'AddrmapNode', options: 'argparse.Namespace') -> None:
         """Invoked by PeakRDL to run the export after argument parsing.
 
@@ -61,7 +80,7 @@ class Exporter(ExporterSubcommandPlugin):
             Top-level addrmap node from the compiled SystemRDL input.
         options : argparse.Namespace
             Parsed CLI arguments, including ``output``, ``list_files``,
-            ``ext``, and ``skip_buses``.
+            ``ext``, ``skip_buses``, ``per_instance`` and ``param_constexpr``.
         """
         hal = HalExporter()
         hal.export(
@@ -70,4 +89,6 @@ class Exporter(ExporterSubcommandPlugin):
             list_files=options.list_files,
             ext_modules=options.ext,
             skip_buses=options.skip_buses,
+            per_instance=options.per_instance,
+            param_constexpr=options.param_constexpr,
         )

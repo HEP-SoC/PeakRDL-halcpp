@@ -1,0 +1,27 @@
+// Structural cases 0.4.2 mishandles: registers two regfile levels deep, nested regfile
+// members, arrays of addrmaps and arrays of mems.
+
+reg r32 { field { sw = rw; hw = r; } v[31:0]; };
+
+regfile inner_rf {
+    r32 x @0x0;
+    r32 y @0x4;
+    reg { field { sw = r; hw = w; } z[3:0]; } deep @0x8;
+};
+
+regfile outer_rf {
+    r32      top          @0x0;
+    inner_rf inner        @0x10;
+    inner_rf inner_arr[2] @0x40 += 0x10;
+};
+
+addrmap leaf {
+    r32      a   @0x0;
+    outer_rf orf @0x100;
+    external mem { mementries = 16; memwidth = 32; } m[4] @0x1000 += 0x40;
+};
+
+addrmap nesting_top {
+    leaf leaves[3] @0x0 += 0x2000;
+    leaf single    @0x1_0000;
+};

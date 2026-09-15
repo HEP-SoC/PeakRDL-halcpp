@@ -24,7 +24,7 @@ setuptools.setup(
     include_package_data=True,
     python_requires='>=3.6',
     install_requires=[
-        "systemrdl-compiler>=1.25.0",
+        "systemrdl-compiler>=1.30.0",
         "Jinja2>=3.0.0",
         "peakrdl>=1.1.0",
     ],
