@@ -9,7 +9,8 @@ sidebar_position: 3
 ```
 peakrdl halcpp [-h] [-I INCDIR] [-t TOP] [--rename INST_NAME]
                     [-P PARAMETER=VALUE] -o OUTPUT [--ext [EXT [EXT ...]]]
-                    [--list-files] [--skip-buses] [-f FILE] [--peakrdl-cfg CFG]
+                    [--list-files] [--skip-buses] [--per-instance]
+                    [--no-param-constexpr] [-f FILE] [--peakrdl-cfg CFG]
                     FILE [FILE ...]
 ```
 
@@ -28,6 +29,8 @@ peakrdl halcpp [-h] [-I INCDIR] [-t TOP] [--rename INST_NAME]
 |[`--ext`](#__ext)                |Option    |*    |exporter args        |
 |[`--list-files`](#__list_files)  |Option    |    0|exporter args        |
 |[`--skip-buses`](#__skip_buses)  |Option    |    0|exporter args        |
+|[`--per-instance`](#__per_instance)|Option  |    0|exporter args        |
+|[`--no-param-constexpr`](#__no_param_constexpr)|Option|0|exporter args     |
 |[`-f`](#_f)                      |Option    |    1|optional arguments   |
 |[`--peakrdl-cfg`](#__peakrdl_cfg)|Option    |    1|optional arguments   |
 
@@ -65,7 +68,7 @@ Output path
 
 ### `--ext` {#__ext}
 
-list of addrmap modules that have implemented {name}_EXT class in {name}_ext.h header file, used for extending functionality
+list of addrmap modules (instance or type names) that have implemented a `{NAME}_HAL_EXT` class in a `{name}_hal_ext.h` header file, used for extending functionality
 
 ### `--list-files` {#__list_files}
 
@@ -74,6 +77,14 @@ Don't generate files, but instead just list the files that will be generated, an
 ### `--skip-buses` {#__skip_buses}
 
 By default the SystemRDL hierarchy is preserved but it can be simplified by removing buses (i.e., addrmap containing only addrmaps, not registers). This is achieved by passing the --skip-buses flag.
+
+### `--per-instance` {#__per_instance}
+
+Generate one C++ class (and one header, for addrmaps) per *instance*, named after the instance path (`top__sub__inst`), instead of one per parameterization named after the SystemRDL type name. See [Naming of generated types](naming).
+
+### `--no-param-constexpr` {#__no_param_constexpr}
+
+Do not expose SystemRDL component parameters as `static constexpr` members of the generated classes. See [Naming of generated types](naming#parameter-values-as-constexpr-members).
 
 ### `-f` {#_f}
 

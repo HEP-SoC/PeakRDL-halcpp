@@ -19,8 +19,8 @@ class HalUtils():
         Parameters
         ----------
         ext_modules : List[str]
-            List of addrmap instance names that have user-supplied ``*_hal_ext.h``
-            extension headers.
+            List of addrmap instance or type names that have user-supplied
+            ``*_hal_ext.h`` extension headers.
         """
         #: List of modules (i.e., SystemRDL addrmap objects) with extended functionalities.
         self.ext_modules = ext_modules
@@ -42,7 +42,7 @@ class HalUtils():
             Header filename (without path).
         """
         has_extern = self.has_extern(halnode)
-        return halnode.orig_type_name_hal + "_ext.h" if has_extern else halnode.orig_type_name_hal + ".h"
+        return halnode.cpp_type_name_hal + "_ext.h" if has_extern else halnode.cpp_type_name_hal + ".h"
 
     def has_extern(self, halnode: HalAddrmapNode) -> bool:
         """Returns True if the HAL node has a user-supplied extension header.
@@ -55,19 +55,24 @@ class HalUtils():
         Returns
         -------
         bool
-            True if ``halnode.inst_name`` appears in :attr:`ext_modules`.
+            True if ``halnode.inst_name``, ``halnode.orig_type_name`` or
+            ``halnode.cpp_type_name`` appears in :attr:`ext_modules`.
         """
         if self.ext_modules is not None:
             if halnode.inst_name in self.ext_modules:
+                return True
+            if halnode.orig_type_name in self.ext_modules:
+                return True
+            if halnode.cpp_type_name in self.ext_modules:
                 return True
         return False
 
     def get_extern(self, halnode: HalAddrmapNode) -> str:
         """Returns the C++ type name for the node, using the ``_ext`` variant when applicable.
 
-        If the node has an extension header, the ``_hal`` suffix of the original
-        type name is replaced by ``_ext``; otherwise the standard ``_hal`` name is
-        returned.
+        If the node has an extension header, ``<name>_hal_ext`` is returned
+        (the class implemented in ``<name>_hal_ext.h``); otherwise the standard
+        ``<name>_hal`` name.
 
         Parameters
         ----------
@@ -77,11 +82,11 @@ class HalUtils():
         Returns
         -------
         str
-            C++ type name string (``<name>_ext`` or ``<name>_hal``).
+            C++ type name string (``<name>_hal_ext`` or ``<name>_hal``).
         """
         if self.has_extern(halnode):
-            return halnode.orig_type_name.replace('_hal', '_ext')
-        return halnode.orig_type_name_hal
+            return halnode.cpp_type_name_hal + "_ext"
+        return halnode.cpp_type_name_hal
 
     def generate_file_header(self) -> str:
         """Returns a one-line C++ comment used as the header of every generated file.

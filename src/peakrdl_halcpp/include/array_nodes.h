@@ -173,6 +173,112 @@ namespace halcpp
         }
     };
 
+    /**
+     * @brief A class representing an array of address map nodes.
+     *
+     * @tparam ADDRMAP_T The type of address map node template (BASE, PARENT_TYPE).
+     * @tparam BASE The base relative address.
+     * @tparam STRIDE The stride value.
+     * @tparam PARENT_TYPE The parent type.
+     * @tparam Extents The extents of the array dimensions.
+     */
+    template <template <uint32_t B, typename P> typename ADDRMAP_T,
+              uint32_t BASE, uint32_t STRIDE, typename PARENT_TYPE, uint32_t... Extents>
+    class AddrmapArrayNode
+    {
+    private:
+        static constexpr uint32_t Dimensions = sizeof...(Extents);
+        static_assert(Dimensions > 0);
+
+    public:
+        static constexpr uint32_t stride = STRIDE;
+
+        /**
+         * @brief Returns the address map node at the specified indices.
+         *
+         * @tparam Indices The indices for each dimension.
+         * @return auto The address map node.
+         */
+        template <int32_t... Indices>
+        auto at()
+        {
+            static_assert(sizeof...(Indices) == Dimensions);
+            static_assert((valid_index(Indices, Extents) && ...));
+            constexpr uint32_t offset = BASE + linear_index<STRIDE>(std::array{map_index<Indices, Extents>()...},
+                                                                    std::array{Extents...});
+            return ADDRMAP_T<offset, PARENT_TYPE>();
+        }
+
+        /**
+         * @brief Gets the size of the specified dimension.
+         *
+         * @tparam IDX The index of the dimension.
+         * @return constexpr uint32_t The size of the dimension.
+         */
+        template <uint32_t IDX>
+        constexpr uint32_t get_dim()
+        {
+            static_assert(IDX < Dimensions, "Index out of bounds");
+
+            constexpr std::array<uint32_t, Dimensions> dimensions_array = {Extents...};
+            return dimensions_array[IDX];
+        }
+    };
+
+    /**
+     * @brief A class representing an array of memory nodes.
+     *
+     * @tparam MEM_T The type of memory node template (BASE, SIZE, PARENT_TYPE).
+     * @tparam BASE The base relative address.
+     * @tparam SIZE The size (in bytes) of one memory element.
+     * @tparam STRIDE The stride value.
+     * @tparam PARENT_TYPE The parent type.
+     * @tparam Extents The extents of the array dimensions.
+     */
+    template <template <uint32_t B, uint32_t S, typename P> typename MEM_T,
+              uint32_t BASE, uint32_t SIZE, uint32_t STRIDE, typename PARENT_TYPE, uint32_t... Extents>
+    class MemArrayNode
+    {
+    private:
+        static constexpr uint32_t Dimensions = sizeof...(Extents);
+        static_assert(Dimensions > 0);
+
+    public:
+        static constexpr uint32_t stride = STRIDE;
+        static constexpr uint32_t size = SIZE;
+
+        /**
+         * @brief Returns the memory node at the specified indices.
+         *
+         * @tparam Indices The indices for each dimension.
+         * @return auto The memory node.
+         */
+        template <int32_t... Indices>
+        auto at()
+        {
+            static_assert(sizeof...(Indices) == Dimensions);
+            static_assert((valid_index(Indices, Extents) && ...));
+            constexpr uint32_t offset = BASE + linear_index<STRIDE>(std::array{map_index<Indices, Extents>()...},
+                                                                    std::array{Extents...});
+            return MEM_T<offset, SIZE, PARENT_TYPE>();
+        }
+
+        /**
+         * @brief Gets the size of the specified dimension.
+         *
+         * @tparam IDX The index of the dimension.
+         * @return constexpr uint32_t The size of the dimension.
+         */
+        template <uint32_t IDX>
+        constexpr uint32_t get_dim()
+        {
+            static_assert(IDX < Dimensions, "Index out of bounds");
+
+            constexpr std::array<uint32_t, Dimensions> dimensions_array = {Extents...};
+            return dimensions_array[IDX];
+        }
+    };
+
     namespace __halcpp_utils
     {
 

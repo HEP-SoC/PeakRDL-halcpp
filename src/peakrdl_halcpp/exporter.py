@@ -1,14 +1,13 @@
 import os
-from typing import Union, Any, List, Dict
+from typing import Any, List, Dict
 import shutil
-from itertools import chain
-import logging
 
 import jinja2 as jj
-from systemrdl.node import RootNode, AddrmapNode
+from systemrdl.node import AddrmapNode
 
 from .halutils import *
 from .halnode import *
+from .typeregistry import TypeRegistry
 
 class HalExporter():
     """HAL C++ PeakRDL plugin top class to generate the C++ HAL from SystemRDL description.
@@ -56,7 +55,9 @@ class HalExporter():
                outdir: str,
                list_files: bool = False,
                ext_modules: List = [str],
-               skip_buses: bool = False
+               skip_buses: bool = False,
+               per_instance: bool = False,
+               param_constexpr: bool = True
                ):
         """Main function of the plugin extension.
 
@@ -73,6 +74,12 @@ class HalExporter():
         skip_buses: bool = False
             If True, AddrMapNodes containing only AddrMapNodes (transparent buses)
             are removed from the hierarchy and their children are promoted.
+        per_instance: bool = False
+            Generate one C++ class per *instance* (keyed on the instance path)
+            instead of one per parameterization (keyed on the normalized type name).
+        param_constexpr: bool = True
+            Expose the SystemRDL parameters of every component as ``static constexpr``
+            members of its C++ class.
         """
 
         # Check the node is an AddrmapNode object
@@ -95,42 +102,49 @@ class HalExporter():
             # Copy the base header files (fixed code) to the output directory
             self.copy_base_headers(outdir)
 
-        # Iterate over all the decendants of the top HalAddrmap object
-        concatenated_iterable = chain(top.haldescendants(
-            descendants_type=HalAddrmapNode, skip_buses=skip_buses, unique_orig_type=True), top)
+        # Collect every type of the design and resolve its C++ name: one class
+        # per parameterization (or per instance), shared across the whole design.
+        registry = TypeRegistry(top, skip_buses=skip_buses, per_instance=per_instance)
 
         if list_files:
             print('INFO: Only listing files (no actual generation)')
 
-        for halnode in concatenated_iterable:
-            # Create the context for the template generation
-            context = {
-                'halnode': halnode,
-                'halutils': halutils,
-                'skip_buses': skip_buses,
-                'HalAddrmapNode': HalAddrmapNode,
-                'HalMemNode': HalMemNode,
-                'HalRegfileNode': HalRegfileNode,
-                'HalRegNode': HalRegNode,
-                'HalFieldNode': HalFieldNode,
-            }
+        try:
+            # One header per addrmap type
+            for entry in registry.addrmaps:
+                # Create the context for the template generation
+                context = {
+                    'halnode': entry.node,
+                    'entry': entry,
+                    'halutils': halutils,
+                    'skip_buses': skip_buses,
+                    'param_constexpr': param_constexpr,
+                    'HalAddrmapNode': HalAddrmapNode,
+                    'HalMemNode': HalMemNode,
+                    'HalRegfileNode': HalRegfileNode,
+                    'HalRegNode': HalRegNode,
+                    'HalFieldNode': HalFieldNode,
+                }
 
-            # The next lines generate the C++ header file for the
-            # HalAddrmap node using a jinja2 template.
-            text = self.process_template(context)
+                # The next lines generate the C++ header file for the
+                # HalAddrmap node using a jinja2 template.
+                text = self.process_template(context)
 
-            # All addrmaps use the original type name (not instance name)
-            # This ensures include statements match the actual filenames
-            out_file = os.path.join(
-                outdir, halnode.orig_type_name_hal.lower() + ".h")
+                # The file is named after the C++ type name (not the instance name),
+                # the same property the include statements are derived from.
+                out_file = os.path.join(
+                    outdir, entry.cpp_type_name_hal.lower() + ".h")
 
-            # Generate the files if --list-files parameter is not set
-            if list_files:
-                print('INFO: ' + out_file)
-            else:
-                print('INFO: Generated file: ' + out_file)
-                with open(out_file, 'w') as f:
-                    f.write(text)
+                # Generate the files if --list-files parameter is not set
+                if list_files:
+                    print('INFO: ' + out_file)
+                else:
+                    print('INFO: Generated file: ' + out_file)
+                    with open(out_file, 'w') as f:
+                        f.write(text)
+        finally:
+            # Names are only meaningful for the duration of the export
+            HalBaseNode._names = None
 
     def process_template(self, context: Dict) -> str:
         """Generates a C++ header file based on a jinja2 template.

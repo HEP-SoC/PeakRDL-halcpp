@@ -1,0 +1,59 @@
+// Non-parameterized design used for the byte-identical regression test against
+// output produced by unmodified peakrdl-halcpp 0.4.2 (tests/golden/).
+// Only features that 0.4.2 handles correctly are used here (in particular no register type
+// is used both directly in an addrmap and inside one of its regfiles, and no regfile type is
+// instantiated twice in one addrmap: 0.4.2 emits duplicate classes for those).
+
+enum led_mode_e {
+    OFF   = 0 { desc = "LED off"; };
+    ON    = 1 { desc = "LED on"; };
+    BLINK = 2 { desc = "LED blinking"; };
+};
+
+reg ctrl_t {
+    name = "Control";
+    desc = "Block control register";
+    default sw = rw;
+    default hw = r;
+    field { desc = "Enable"; } en[0:0] = 0;
+    field { desc = "LED mode"; encode = led_mode_e; } mode[2:1] = 0;
+};
+
+reg status_t {
+    desc = "Status register";
+    field { sw = r; hw = w; } busy[0:0];
+    field { sw = r; hw = w; } err_cnt[15:8];
+};
+
+regfile chan_rf {
+    desc = "Per-channel registers";
+    reg { field { sw = rw; hw = r; } gain[11:0]; } gain @0x0;
+    reg { field { sw = rw; hw = r; } val[31:0]; } coef[4] @0x10 += 4;
+};
+
+addrmap leaf_a {
+    desc = "Leaf A";
+    ctrl_t   ctrl   @0x0;
+    status_t status @0x4;
+    reg { field { sw = w; hw = r; } cmd[7:0]; } cmd @0x8;
+    chan_rf  chan[2] @0x100 += 0x40;
+    external mem { mementries = 64; memwidth = 32; } buf @0x1000;
+};
+
+addrmap leaf_b {
+    ctrl_t ctrl @0x0;
+    reg { field { sw = rw; hw = r; } d[15:0]; } data[8] @0x10 += 4;
+};
+
+// Contains only addrmaps: a transparent bus for --skip-buses (instantiated once, because
+// --skip-buses promotes the children by instance name)
+addrmap bus {
+    leaf_a a @0x0000;
+    leaf_b b @0x2000;
+};
+
+addrmap plain_design {
+    name = "Plain design";
+    bus    bus0     @0x0_0000;
+    leaf_b direct_b @0x2_0000;
+};
