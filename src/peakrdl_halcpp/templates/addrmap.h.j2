@@ -24,8 +24,14 @@ namespace {{ halnode.orig_type_name }}_nm
     {#- Enum with same name are not duplicated -#}
     {%- set seen_enum_names = [] -%}
 
+    {#- Reg with same name are not duplicated -#}
+    {%- set reg_types = {} -%}
+
+    {#- Regfiles with same name are not duplicated -#}
+    {%- set regfile_types = {} -%}
+
     {# ======== 1. Generate the registers ======== #}
-    {% for r in halnode.halchildren(children_type=HalRegNode, skip_buses=skip_buses, unique_orig_type=True) %}
+    {% for r in halnode.halchildren(children_type=HalRegNode, skip_buses=skip_buses, unique_orig_type=True, type_dict=reg_types) %}
 
     {# ======== 1.a Generate the enumeration class ======== #}
     {% for f in r.halchildren(children_type=HalFieldNode, skip_buses=skip_buses) %}
@@ -65,7 +71,7 @@ namespace {{ halnode.orig_type_name }}_nm
 
     {# ======== 2. Generate the registers from the register files ======== #}
     {% for rf in halnode.halchildren(children_type=HalRegfileNode, skip_buses=skip_buses, unique_orig_type=True) %}
-    {% for r in rf.halchildren(children_type=HalRegNode, skip_buses=skip_buses, unique_orig_type=True) %}
+    {% for r in rf.halchildren(children_type=HalRegNode, skip_buses=skip_buses, unique_orig_type=True, type_dict=reg_types) %}
 
     {# ======== 2.a Generate the enumeration class ======== #}
     {% for f in r.halchildren(children_type=HalFieldNode, skip_buses=skip_buses) %}
@@ -105,7 +111,7 @@ namespace {{ halnode.orig_type_name }}_nm
     {% endfor %}
 
     {# ======== 3. Generate the register file classes ======== #}
-    {% for rf in halnode.haldescendants(descendants_type=HalRegfileNode, in_post_order=True, skip_buses=skip_buses) %}
+    {% for rf in halnode.haldescendants(descendants_type=HalRegfileNode, in_post_order=True, skip_buses=skip_buses, unique_orig_type=True, type_dict=regfile_types) %}
     {{ rf.get_docstring() }}
     {{ rf.get_template_line() }}
     class {{ rf.orig_type_name|upper }} : public halcpp::{{ rf.cpp_access_type }}{{ rf.get_cls_tmpl_params()}}
@@ -119,6 +125,10 @@ namespace {{ halnode.orig_type_name }}_nm
         static halcpp::RegArrayNode<{{ halnode.orig_type_name }}_nm::{{ c.orig_type_name|upper }}, 0x{{ "%0x"|format(c.address_offset|int) }}, {{ c.width }}, {{ c.array_stride }}, TYPE , {{ c.array_dimensions|join(', ') }}> {{ c.inst_name }};
         {% elif c.__class__.__name__ == "HalRegNode" %}
         static {{ c.orig_type_name|upper }}<0x{{ "%0x"|format(c.address_offset|int) }}, {{ c.width }}, TYPE> {{ c.inst_name }};
+        {% elif c.__class__.__name__ == "HalRegfileNode" and c.is_array %}
+        static halcpp::RegfileArrayNode<{{ halnode.orig_type_name }}_nm::{{ c.orig_type_name|upper }}, 0x{{ "%0x"|format(c.address_offset|int) }}, {{ c.array_stride }}, TYPE , {{ c.array_dimensions|join(', ') }}> {{ c.inst_name }};
+        {% elif c.__class__.__name__ == "HalRegfileNode" %}
+        static {{ c.orig_type_name|upper }}<0x{{ "%0x"|format(c.address_offset|int) }}, TYPE> {{ c.inst_name }};
         {% endif %}
     {% endfor %}
     };
@@ -161,4 +171,3 @@ public:
 };
 
 #endif // !__{{ halnode.orig_type_name_hal|upper }}_H_
-
