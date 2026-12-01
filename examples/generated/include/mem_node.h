@@ -24,12 +24,12 @@ namespace halcpp
         /**
          * @brief Get the value at a specified address.
          */
-        inline uint32_t get(const uint32_t addr) { return PARENT_TYPE::get(addr + BASE); }
+        static inline uint32_t get(const uint32_t addr) { return PARENT_TYPE::get(addr + BASE); }
 
         /**
          * @brief Set the value at a specified address.
          */
-        inline void set(const uint32_t addr, uint32_t val) { PARENT_TYPE::set(addr + BASE, val); }
+        static inline void set(const uint32_t addr, uint32_t val) { PARENT_TYPE::set(addr + BASE, val); }
 
         /**
          * @brief Get the absolute address of the memory node.
@@ -39,7 +39,7 @@ namespace halcpp
         /**
          * @brief Get the size (in bytes) of the memory node.
          */
-        constexpr uint32_t get_size() { return SIZE; }
+        static constexpr uint32_t get_size() { return SIZE; }
     };
 }
 
