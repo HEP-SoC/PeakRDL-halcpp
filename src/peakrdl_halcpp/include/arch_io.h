@@ -17,7 +17,7 @@ public:
      * @param addr The memory address from which to read.
      * @return uint32_t The value read from the memory address.
      */
-    static inline uint32_t read32(uint32_t addr) { return *(volatile uint32_t *)addr; }
+    static inline uint32_t read32(uint32_t addr) { return *(volatile uint32_t *)(uintptr_t)addr; }
 
     /**
      * @brief Write a 32-bit value to the specified memory address.
@@ -25,7 +25,7 @@ public:
      * @param addr The memory address to which to write.
      * @param val The value to write to the memory address.
      */
-    static inline void write32(uint32_t addr, uint32_t val) { *(volatile uint32_t *)addr = val; }
+    static inline void write32(uint32_t addr, uint32_t val) { *(volatile uint32_t *)(uintptr_t)addr = val; }
 };
 
 /**
